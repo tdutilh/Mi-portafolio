@@ -24,7 +24,7 @@ nav{display:flex;gap:4px;border-bottom:1px solid var(--bd);overflow-x:auto}nav b
 <div class="row"><label class="mu">USD/CLP <input id="fx" type="number" min="1" style="width:80px"></label><button class="b" id="th">Tema</button></div></header>
 <nav><button data-t="res" class="on">Resumen</button><button data-t="sim">Simulador VOO</button><button data-t="reg">Registros</button></nav>
 
-<section id="t-res"><div id="ban"></div><div class="grid" id="kp"></div>
+<section id="t-res"><div id="ban"></div><div class="grid" id="kp"></div><div id="inf"></div>sim();tables();clpTable()}
 <div class="card"><div class="row"><h2>1. Evolución de mi portafolio real</h2><div class="seg" id="per"><button data-p="30">1M</button><button data-p="91">3M</button><button data-p="182">6M</button><button data-p="0" class="on">Todo</button></div></div>
 <div class="cw" id="cw1"><svg id="s1"></svg><div class="tip"></div></div><p class="note" id="n1"></p></div>
 <div class="card"><div class="row"><h2>2. Comparación con VOO</h2><div class="seg" id="md"><button data-m="usd" class="on">USD</button><button data-m="pct">Rentabilidad %</button></div></div>
@@ -36,9 +36,10 @@ nav{display:flex;gap:4px;border-bottom:1px solid var(--bd);overflow-x:auto}nav b
 <div class="card"><div class="tw"><table id="st"></table></div></div></section>
 
 <section id="t-reg" class="hid">
-<div class="card"><h2>Nuevo aporte o retiro</h2><div class="form"><label>Fecha<input type="date" id="f1"></label><label>Monto USD<input type="number" id="f2" min="0" step="0.01"></label><label>Tipo<select id="f3"><option value="1">Aporte</option><option value="-1">Retiro</option></select></label><label>Observación<input id="f4"></label><button class="b p" id="fb">Guardar</button></div></div>
+<div class="card"><h2>Nuevo aporte o retiro</h2><div class="form"><label>Fecha<input type="date" id="f1"></label><label>Monto USD<input type="number" id="f2" min="0" step="0.01"></label><label>Tipo<select id="f3"><option value="1">Aporte</option><option value="-1">Retiro</option></select></label><label>Pesos pagados (CLP, opcional)<input type="number" id="f5" min="0" step="1"></label><label>Observación<input id="f4"></label><button class="b p" id="fb">Guardar</button></div></div>
 <div class="card"><h2>Valor del portafolio (cada lunes)</h2><div class="form"><label>Fecha<input type="date" id="o1"></label><label>Valor total USD<input type="number" id="o2" min="0" step="0.01"></label><button class="b p" id="ob">Guardar</button></div></div>
 <div class="two"><div class="card"><h2>Aportes y retiros</h2><div class="tw"><table id="tf"></table></div></div><div class="card"><h2>Valores del portafolio</h2><div class="tw"><table id="to"></table></div></div></div>
+<div class="card"><h2>Aportes en pesos (CLP)</h2><div id="ctot" style="margin-bottom:8px"></div><div class="tw"><table id="tc"></table></div><p class="note">Se llena con el campo "Pesos pagados" al registrar cada aporte en USD. Editar cambia el monto en pesos. "Quitar pesos" borra solo los pesos, no el aporte en USD (ese se borra en la tabla de aportes de arriba).</p></div>
 <div class="card"><h2>Respaldo y precios de VOO</h2><div class="row" style="justify-content:flex-start"><button class="b" id="xj">Exportar JSON</button><button class="b" id="xc">Exportar CSV</button><label class="b">Importar JSON<input type="file" id="ij" accept=".json" hidden></label><label class="b">Importar precios VOO (CSV)<input type="file" id="ip" accept=".csv" hidden></label></div><p class="note" id="pst"></p>
 <p class="note">Los precios de VOO se actualizan solos cada día hábil (cierre ajustado por dividendos). Tus datos se guardan solo en este navegador: haz respaldos.</p></div></section></div><div id="toast"></div>
 <script>
@@ -109,8 +110,19 @@ function tables(){const b=(a,i)=>`<button class="b" data-a="e${a}" data-i="${i}"
  $("#tf").innerHTML="<tr><th>Fecha</th><th>Tipo</th><th>Monto</th><th></th></tr>"+[...S.flows].sort((a,b)=>a.d<b.d?-1:1).map(f=>`<tr><td>${dt(f.d)}</td><td>${f.a>0?"Aporte":"Retiro"}</td><td>${U(f.a)}</td><td>${b("f",f.id)}</td></tr>`).join("");
  $("#to").innerHTML="<tr><th>Fecha</th><th>Valor</th><th></th></tr>"+[...S.obs].sort((a,b)=>a.d<b.d?-1:1).map(o=>`<tr><td>${dt(o.d)}</td><td>${U(o.v)}</td><td>${b("o",o.id)}</td></tr>`).join("");
  const k=pk();$("#pst").textContent=k.length?`Precios de VOO: ${k.length} días, hasta el ${dt(k[k.length-1])}.`:"Aún no hay precios de VOO cargados."}
+function clpTable(){const fs=[...S.flows].sort((a,b)=>a.d<b.d?-1:1),con=fs.filter(f=>f.c),falta=fs.length-con.length,tot=con.reduce((s,f)=>s+f.c,0),$$c=n=>"$"+Math.round(Math.abs(n)).toLocaleString("es-CL");
+ $("#ctot").innerHTML=`<div class="l">Capital neto aportado en CLP</div><div class="v">${tot<0?"−":""}${$$c(tot)}</div><div class="l">${falta?falta+" aporte(s) sin pesos: el total está incompleto":"todos los aportes tienen pesos"}</div>`;
+ $("#tc").innerHTML="<tr><th>Fecha</th><th>Tipo</th><th>CLP</th><th>USD</th><th>Dólar</th><th>Obs.</th><th></th></tr>"+fs.map(f=>`<tr><td>${dt(f.d)}</td><td>${f.a>0?"Aporte":"Retiro"}</td><td>${f.c?$$c(f.c):"—"}</td><td>${U(f.a)}</td><td>${f.c?$$c(f.c/f.a):"—"}</td><td>${(f.n||"").replace(/</g,"&lt;")}</td><td><button class="b" data-k="e" data-i="${f.id}">Editar</button> <button class="b" data-k="q" data-i="${f.id}">Quitar pesos</button></td></tr>`).join("")}
+$("#tc").onclick=e=>{const k=e.target.dataset.k,f=S.flows.find(x=>x.id==e.target.dataset.i);if(!k||!f)return;
+ if(k=="e"){const v=prompt("Pesos pagados (CLP, número positivo)",Math.abs(f.c||0)||"");if(v===null)return;const n=+v;if(!(n>=0))return toast("Monto no válido");f.c=n*(f.a<0?-1:1)}else f.c=0;
+ save();render()};
+let INF=null;
+function infCard(){const el=$("#inf");if(!INF||typeof INF.ipc_12m!="number"){el.innerHTML=`<p class="note">Inflación: sin datos disponibles.</p>`;return}
+ const m=new Date(INF.mes+"-01T00:00:00Z").toLocaleDateString("es-CL",{timeZone:"UTC",month:"long",year:"numeric"}),f=v=>v.toFixed(1).replace(".",",")+"%";
+ el.innerHTML=`<div class="grid" style="margin-top:12px"><div class="card"><div class="l">Inflación en Chile (IPC, 12 meses)</div><div class="v">${f(INF.ipc_12m)}</div><div class="l">Dato de ${m}${typeof INF.ipc_mensual=="number"?" · mensual "+f(INF.ipc_mensual):""} · publicado el ${dt(INF.publicado)} · Fuente: ${INF.fuente}</div></div></div>`}
+fetch("inflacion.json?v="+Date.now()).then(r=>r.ok?r.json():null).then(j=>{INF=j;infCard()}).catch(infCard);
 // ---- Eventos ----
-const okD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=D0;
+ const okD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=D0;
 $$("nav button").forEach(b=>b.onclick=()=>{$$("nav button").forEach(x=>x.classList.toggle("on",x==b));["res","sim","reg"].forEach(t=>$("#t-"+t).classList.toggle("hid",t!=b.dataset.t));render()});
 $("#per").onclick=e=>{if(e.target.dataset.p==null)return;st.per=+e.target.dataset.p;$$("#per button").forEach(x=>x.classList.toggle("on",x==e.target));render()};
 $("#md").onclick=e=>{if(!e.target.dataset.m)return;st.m=e.target.dataset.m;$$("#md button").forEach(x=>x.classList.toggle("on",x==e.target));render()};
@@ -118,7 +130,7 @@ $("#chips").onclick=e=>{const c=e.target.dataset.c;if(c){st.sh[c]^=1;render()}};
 ["cw1","cw2"].forEach(i=>{$("#"+i).onpointermove=hv;$("#"+i).onpointerleave=lv});
 $("#fx").oninput=e=>{S.fx=+e.target.value||1;save();render()};$("#sd").onchange=sim;
 $("#th").onclick=()=>{S.theme=S.theme=="l"?"d":"l";document.body.parentNode.dataset.t=S.theme;save();render()};
-$("#fb").onclick=()=>{const d=$("#f1").value,a=+$("#f2").value;if(!okD(d)||!(a>0))return toast("Revisa: fecha desde el 06-02-2026 y monto mayor a 0.");S.flows.push({id:uid(),d,a:a*$("#f3").value,n:$("#f4").value});save();$("#f2").value="";$("#f4").value="";render();toast("Movimiento guardado")};
+$("#fb").onclick=()=>{const d=$("#f1").value,a=+$("#f2").value;if(!okD(d)||!(a>0))return toast("Revisa: fecha desde el 06-02-2026 y monto mayor a 0.");S.flows.push({id:uid(),d,a:a*$("#f3").value,c:(+$("#f5").value||0)*$("#f3").value,n:$("#f4").value});save();$("#f2").value="";$("#f4").value="";$("#f5").value="";$("#f5").value="";render();toast("Movimiento guardado")};
 $("#ob").onclick=()=>{const d=$("#o1").value,v=+$("#o2").value;if(!okD(d)||!(v>=0)||$("#o2").value==="")return toast("Revisa: fecha desde el 06-02-2026 y valor.");const x=S.obs.find(o=>o.d==d);x?x.v=v:S.obs.push({id:uid(),d,v});save();$("#o2").value="";render();toast("Valor guardado")};
 $("#t-reg").onclick=e=>{const a=e.target.dataset.a,i=e.target.dataset.i;if(!a)return;const L=a[1]=="f"?S.flows:S.obs,it=L.find(x=>x.id==i);if(!it)return;
  if(a[0]=="d"){if(confirm("¿Borrar este registro?")){L.splice(L.indexOf(it),1)}}else{const d=prompt("Fecha (AAAA-MM-DD)",it.d),n=+prompt("Monto en USD (positivo)",Math.abs(a[1]=="f"?it.a:it.v));if(!okD(d)||!(n>=0))return toast("Datos no válidos");it.d=d;if(a[1]=="f")it.a=(it.a<0?-1:1)*n;else it.v=n}save();render()};
