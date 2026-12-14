@@ -24,7 +24,7 @@ nav{display:flex;gap:4px;border-bottom:1px solid var(--bd);overflow-x:auto}nav b
 <div class="row"><label class="mu">USD/CLP <input id="fx" type="number" min="1" style="width:80px"></label><button class="b" id="th">Tema</button></div></header>
 <nav><button data-t="res" class="on">Resumen</button><button data-t="sim">Simulador VOO</button><button data-t="reg">Registros</button></nav>
 
-<section id="t-res"><div id="ban"></div><div class="grid" id="kp"></div><div id="inf"></div>
+<section id="t-res"><div id="ban"></div><div class="grid" id="kp"></div><div class="grid" id="kc" style="margin-top:12px"></div><div id="inf"></div>
 <div class="card"><div class="row"><h2>1. Evolución de mi portafolio real</h2><div class="seg" id="per"><button data-p="30">1M</button><button data-p="91">3M</button><button data-p="182">6M</button><button data-p="0" class="on">Todo</button></div></div>
 <div class="cw" id="cw1"><svg id="s1"></svg><div class="tip"></div></div><p class="note" id="n1"></p></div>
 <div class="card"><div class="row"><h2>2. Comparación con VOO</h2><div class="seg" id="md"><button data-m="usd" class="on">USD</button><button data-m="pct">Rentabilidad %</button></div></div>
@@ -101,8 +101,17 @@ function render(){const{R,miss}=calc(),last=R[R.length-1];$("#fx").value=S.fx;
   if(st.m=="usd")return h+row("Portafolio",U(a),"var(--pf)")+row("VOO",b==null?"sin precio":U(b),"var(--vo)")+row("Capital",U(r.cap),"var(--cap)")+row("Diferencia",b==null?"—":SG(a-b),"var(--mu)");
   return h+row("Portafolio",a==null?"—":P(a),"var(--pf)")+row("VOO",b==null?"sin precio":P(b),"var(--vo)")+row("Diferencia",b==null||a==null?"—":(a-b>=0?"+":"−")+Math.abs(a-b).toFixed(1).replace(".",",")+" pp","var(--mu)")}});
  $("#n2").textContent=st.m=="usd"?"VOO = tus mismos aportes, en las mismas fechas, comprados en VOO.":"Rentabilidad ponderada por tiempo (TWR): los aportes no cuentan como ganancia.";
- sim();tables();clpTable()}
-function sim(){const e=$("#sd").value||(pk().pop())||D0;$("#sd").value=e;const fs=S.flows.filter(f=>f.d<=e).sort((a,b)=>a.d<b.d?-1:1),q=pUp(e);let sh=0,cap=0,rows="",ok=!!q;
+ sim();tables();clpTable();kpClp(last)}
+function kpClp(last){const el=$("#kc");if(!last||!S.clp.length){el.innerHTML="";return}
+ const pe=n=>(n<0?"−":"")+"$"+Math.round(Math.abs(n)).toLocaleString("es-CL"),
+ tot=S.clp.reduce((s,x)=>s+x.c,0),val=last.pv*S.fx,g=val-tot,rp=tot>0?g/tot*100:0,
+ falta=[...new Set(S.flows.map(f=>f.d))].filter(d=>!S.clp.some(x=>x.d==d)).length,
+ usd=S.flows.reduce((s,f)=>s+f.a,0),prom=usd>0&&tot>0?tot/usd:0,
+ k=(l,v,c)=>`<div class="card"><div class="l">${l}</div><div class="v">${v}</div><div class="l">${c}</div></div>`;
+ el.innerHTML=k("Pesos aportados",pe(tot),falta?falta+" fecha(s) sin pesos: total incompleto":"lo que salió de tu cuenta")+
+ k("Valor actual en pesos",pe(val),"con USD/CLP "+S.fx)+
+ k("Ganancia en pesos",falta?"—":`<span class="${cls(g)}">${g>0?"+":""}${pe(g)}</span>`,falta?"faltan pesos en algunas fechas":`<span class="${cls(rp)}">${P(rp)}</span> sobre lo aportado`)+
+ (prom?k("Dólar promedio pagado",pe(prom),"hoy: "+pe(S.fx)):"")}function sim(){const e=$("#sd").value||(pk().pop())||D0;$("#sd").value=e;const fs=S.flows.filter(f=>f.d<=e).sort((a,b)=>a.d<b.d?-1:1),q=pUp(e);let sh=0,cap=0,rows="",ok=!!q;
  fs.forEach(f=>{const p=pAfter(f.d);cap+=f.a;if(p&&p.d<=e){const n=f.a/p.p;sh+=n;rows+=`<tr><td>${dt(f.d)}</td><td>${U(f.a)}</td><td>${p.d==f.d?"mismo día":dt(p.d)}</td><td>${U(p.p)}</td><td>${n.toFixed(4).replace(".",",")}</td><td>${U(n*q.p)}</td></tr>`}else{ok=false;rows+=`<tr><td>${dt(f.d)}</td><td>${U(f.a)}</td><td colspan="4">sin precio de VOO</td></tr>`}});
  const o=S.obs.filter(x=>x.d<=e&&x.d>=D0).sort((a,b)=>a.d<b.d?-1:1).pop(),v=ok&&sh>0?sh*q.p:null,g=v==null?null:v-cap,k=(l,a,c)=>`<div class="card"><div class="l">${l}</div><div class="v">${a}</div><div class="l">${c}</div></div>`;
  $("#sk").innerHTML=k("Valdría en VOO",v==null?"—":U(v),sh.toFixed(4).replace(".",",")+" participaciones")+k("Habría ganado",g==null?"—":`<span class="${cls(g)}">${SG(g)}</span>`,g==null||cap<=0?"":P(g/cap*100))+k("Mi portafolio real",o?U(o.v):"—",o?"al "+dt(o.d):"sin valor registrado")+k("Diferencia",v!=null&&o?`<span class="${cls(o.v-v)}">${SG(o.v-v)}</span>`:"—",v!=null&&o?(o.v>=v?"voy por delante de VOO":"VOO va por delante"):"");
