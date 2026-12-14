@@ -122,7 +122,7 @@ $("#tc").onclick=e=>{const k=e.target.dataset.k,x=S.clp.find(y=>y.id==e.target.d
 let INF=null;
 function infCard(){const el=$("#inf");if(!INF||typeof INF.ipc_12m!="number"){el.innerHTML=`<p class="note">Inflación: sin datos disponibles.</p>`;return}
  const m=new Date(INF.mes+"-01T00:00:00Z").toLocaleDateString("es-CL",{timeZone:"UTC",month:"long",year:"numeric"}),f=v=>v.toFixed(1).replace(".",",")+"%";
- el.innerHTML=`<div class="grid" style="margin-top:12px"><div class="card"><div class="l">Inflación en Chile (IPC, 12 meses)</div><div class="v">${f(INF.ipc_12m)}</div><div class="l">Dato de ${m}${typeof INF.ipc_mensual=="number"?" · mensual "+f(INF.ipc_mensual):""} · publicado el ${dt(INF.publicado)} · Fuente: ${INF.fuente}</div></div></div>`}
+ el.innerHTML=`<div class="grid" style="margin-top:12px"><div class="card"><div class="l">Inflación en Chile (IPC, 12 meses)</div><div class="v">${f(INF.ipc_12m)}</div><div class="l">Dato de ${m}${typeof INF.ipc_mensual=="number"?" · mensual "+f(INF.ipc_mensual):""} · actualizado el ${dt(INF.actualizado)} · Fuente: ${INF.fuente}</div></div></div>`}
 fetch("inflacion.json?v="+Date.now()).then(r=>r.ok?r.json():null).then(j=>{INF=j;infCard()}).catch(infCard);
 // ---- Eventos ----
  const okD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=D0;
