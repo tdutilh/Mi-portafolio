@@ -24,7 +24,7 @@ nav{display:flex;gap:4px;border-bottom:1px solid var(--bd);overflow-x:auto}nav b
 <div class="row"><label class="mu">USD/CLP <input id="fx" type="number" min="1" style="width:80px"></label><button class="b" id="th">Tema</button></div></header>
 <nav><button data-t="res" class="on">Resumen</button><button data-t="sim">Simulador VOO</button><button data-t="reg">Registros</button></nav>
 
-<section id="t-res"><div id="ban"></div><div class="grid" id="kp"></div><div class="grid" id="kc" style="margin-top:12px"></div><div id="inf"></div>
+<section id="t-res"><div id="ban"></div><div class="grid" id="kp"></div><div class="grid" id="kc" style="margin-top:12px"></div><div class="grid" id="kr" style="margin-top:12px"></div><div id="inf"></div>
 <div class="card"><div class="row"><h2>1. Evolución de mi portafolio real</h2><div class="seg" id="per"><button data-p="30">1M</button><button data-p="91">3M</button><button data-p="182">6M</button><button data-p="0" class="on">Todo</button></div></div>
 <div class="cw" id="cw1"><svg id="s1"></svg><div class="tip"></div></div><p class="note" id="n1"></p></div>
 <div class="card"><div class="row"><h2>2. Comparación con VOO</h2><div class="seg" id="md"><button data-m="usd" class="on">USD</button><button data-m="pct">Rentabilidad %</button></div></div>
@@ -101,7 +101,7 @@ function render(){const{R,miss}=calc(),last=R[R.length-1];$("#fx").value=S.fx;
   if(st.m=="usd")return h+row("Portafolio",U(a),"var(--pf)")+row("VOO",b==null?"sin precio":U(b),"var(--vo)")+row("Capital",U(r.cap),"var(--cap)")+row("Diferencia",b==null?"—":SG(a-b),"var(--mu)");
   return h+row("Portafolio",a==null?"—":P(a),"var(--pf)")+row("VOO",b==null?"sin precio":P(b),"var(--vo)")+row("Diferencia",b==null||a==null?"—":(a-b>=0?"+":"−")+Math.abs(a-b).toFixed(1).replace(".",",")+" pp","var(--mu)")}});
  $("#n2").textContent=st.m=="usd"?"VOO = tus mismos aportes, en las mismas fechas, comprados en VOO.":"Rentabilidad ponderada por tiempo (TWR): los aportes no cuentan como ganancia.";
- sim();tables();clpTable();kpClp(last)}
+ sim();tables();clpTable();kpClp(last);kpReal(last)}
 function kpClp(last){const el=$("#kc");if(!last||!S.clp.length){el.innerHTML="";return}
  const pe=n=>(n<0?"−":"")+"$"+Math.round(Math.abs(n)).toLocaleString("es-CL"),
  tot=S.clp.reduce((s,x)=>s+x.c,0),val=last.pv*S.fx,g=val-tot,rp=tot>0?g/tot*100:0,
@@ -129,10 +129,26 @@ $("#tc").onclick=e=>{const k=e.target.dataset.k,x=S.clp.find(y=>y.id==e.target.d
  if(k=="d"){if(!confirm("¿Borrar este registro en pesos?"))return;S.clp.splice(S.clp.indexOf(x),1)}else{const d=prompt("Fecha (AAAA-MM-DD)",x.d),c=+prompt("Monto en CLP (con signo menos si es retiro)",x.c);if(!okD(d)||!c)return toast("Datos no válidos");x.d=d;x.c=c}
  save();render()};
 let INF=null;
+function kpReal(last){const el=$("#kr");if(!last||!S.clp.length){el.innerHTML="";return}
+ const pe=n=>(n<0?"−":"")+"$"+Math.round(Math.abs(n)).toLocaleString("es-CL"),pp=n=>(n>0?"+":n<0?"−":"")+Math.abs(n).toFixed(1).replace(".",",")+"%",
+ k=(l,v,c)=>`<div class="card"><div class="l">${l}</div><div class="v">${v}</div><div class="l">${c}</div></div>`,
+ fl=S.flows.filter(f=>f.d<=last.d),cl=S.clp.filter(x=>x.d<=last.d),
+ tot=cl.reduce((s,x)=>s+x.c,0),usd=fl.reduce((s,f)=>s+f.a,0),prom=usd>0&&tot>0?tot/usd:0,
+ falta=[...new Set(fl.map(f=>f.d))].filter(d=>!cl.some(x=>x.d==d)).length;
+ if(!prom||falta){el.innerHTML=k("Análisis en pesos","—","faltan pesos en algunos aportes: complétalos en Registros");return}
+ const ru=last.pv/usd-1,fxe=S.fx/prom-1,rc=last.pv*S.fx/tot-1;
+ let out=k("Rentabilidad en dólares",`<span class="${cls(ru)}">${pp(ru*100)}</span>`,"valor actual ÷ dólares aportados")+
+ k("Efecto del dólar",`<span class="${cls(fxe)}">${pp(fxe*100)}</span>`,"dólar hoy "+pe(S.fx)+" vs promedio pagado "+pe(prom))+
+ k("Rentabilidad en pesos",`<span class="${cls(rc)}">${pp(rc*100)}</span>`,"dólares y tipo de cambio combinados");
+ const I=INF&&INF.indice,L=INF&&INF.mes,IL=I&&I[L];
+ if(IL){let ok=true,aj=0;cl.forEach(x=>{const m=x.d.slice(0,7);let f=1;if(m<L){if(I[m])f=IL/I[m];else ok=false}aj+=x.c*f});
+  if(ok&&aj>0){const rr=last.pv*S.fx/aj-1,inf=aj/tot-1,mes=new Date(L+"-01T00:00:00Z").toLocaleDateString("es-CL",{timeZone:"UTC",month:"long",year:"numeric"});
+   out+=k("Rentabilidad real en pesos",`<span class="${cls(rr)}">${pp(rr*100)}</span>`,"descontada la inflación hasta "+mes)+k("Inflación sobre mis aportes",pp(inf*100),"según el mes de cada aporte")}}
+ el.innerHTML=out}
 function infCard(){const el=$("#inf");if(!INF||typeof INF.ipc_12m!="number"){el.innerHTML=`<p class="note">Inflación: sin datos disponibles.</p>`;return}
  const m=new Date(INF.mes+"-01T00:00:00Z").toLocaleDateString("es-CL",{timeZone:"UTC",month:"long",year:"numeric"}),f=v=>v.toFixed(1).replace(".",",")+"%";
- el.innerHTML=`<div class="grid" style="margin-top:12px"><div class="card"><div class="l">Inflación en Chile (IPC, 12 meses)</div><div class="v">${f(INF.ipc_12m)}</div><div class="l">Dato de ${m}${typeof INF.ipc_mensual=="number"?" · mensual "+f(INF.ipc_mensual):""} · actualizado el ${dt(INF.actualizado)} · Fuente: ${INF.fuente}</div></div></div>`}
-fetch("inflacion.json?v="+Date.now()).then(r=>r.ok?r.json():null).then(j=>{INF=j;infCard()}).catch(infCard);
+ el.innerHTML=`<div class="grid" style="margin-top:12px"><div class="card"><div class="l">Inflación en Chile (IPC, 12 meses)</div><div class="v">${f(INF.ipc_12m)}</div><div class="l">Dato de ${m}${typeof INF.ipc_mensual=="number"?" · mensual "+f(INF.ipc_mensual):""} · actualizado el ${dt(INF.actualizado)} · Fuente: ${INF.fuente}</div></div>${typeof INF.tpm=="number"?`<div class="card"><div class="l">Tasa de política monetaria (TPM)</div><div class="v">${INF.tpm.toFixed(2).replace(".",",")}%</div><div class="l">Vigente al ${dt(INF.tpm_fecha)} · Fuente: Banco Central de Chile</div></div>`:""}</div>`}
+fetch("inflacion.json?v="+Date.now()).then(r=>r.ok?r.json():null).then(j=>{INF=j;infCard();render()}).catch(infCard);
 // ---- Eventos ----
  const okD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=D0;
 $$("nav button").forEach(b=>b.onclick=()=>{$$("nav button").forEach(x=>x.classList.toggle("on",x==b));["res","sim","reg"].forEach(t=>$("#t-"+t).classList.toggle("hid",t!=b.dataset.t));render()});
